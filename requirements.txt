@@ -1,8 +1,4 @@
 flask
-sentence-transformers
-pandas
-ollama
+ollama>=0.6.2
 python-dotenv
-numpy
-scikit-learn
 gunicorn

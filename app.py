@@ -2,11 +2,8 @@ from flask import (
     Flask, render_template, request, jsonify, session,
     redirect, url_for, flash, Response, stream_with_context
 )
-from sentence_transformers import SentenceTransformer, util
-import pandas as pd
 from ollama import Client
 import json
-import numpy as np
 import random
 import os
 import re
@@ -31,7 +28,15 @@ OLLAMA_HOST = os.getenv(
     'OLLAMA_HOST',
     'https://ollama.com' if OLLAMA_API_KEY else 'http://127.0.0.1:11434'
 ).rstrip('/')
-SIMILARITY_THRESHOLD = float(os.getenv('SIMILARITY_THRESHOLD', '0.45'))
+
+CHAT_SYSTEM_PROMPT = (
+    "You are Career Compass, a professional AI career guidance coach. "
+    "Give practical, encouraging, concise advice. "
+    "Personalize answers using the user's quiz profile when available. "
+    "Stay on career topics: skills, roles, learning, resumes, interviews, and job search. "
+    "Do not invent employers, salaries as guarantees, or credentials the user does not have. "
+    "If information is missing, ask one short clarifying question."
+)
 
 
 def _build_ollama_client():
@@ -51,13 +56,6 @@ else:
     )
 
 init_db()
-
-model = SentenceTransformer('paraphrase-MiniLM-L6-v2')
-
-df = pd.read_excel('career_guidance_qna.xlsx')
-df['question_embedding'] = df['Question'].apply(
-    lambda x: model.encode(x, convert_to_tensor=True)
-)
 
 # ---------------------------------------------------------------------------
 # Career catalog for semantic explore
@@ -162,11 +160,6 @@ CAREERS = [
 ]
 
 CAREER_BY_SLUG = {c['slug']: c for c in CAREERS}
-CAREER_EMBED_TEXTS = [
-    f"{c['title']}. {c['category']}. {c['description']} Skills: {', '.join(c['skills'])}"
-    for c in CAREERS
-]
-CAREER_EMBEDDINGS = model.encode(CAREER_EMBED_TEXTS, convert_to_tensor=True)
 
 
 def login_required(f):
@@ -301,49 +294,56 @@ def format_profile_context(quiz_results):
     )
 
 
-def find_most_similar_answer(user_question):
-    user_question_embedding = model.encode(user_question, convert_to_tensor=True)
-    similarities = [
-        util.pytorch_cos_sim(user_question_embedding, emb).item()
-        for emb in df['question_embedding']
-    ]
-    best_idx = int(np.argmax(similarities))
-    best_score = similarities[best_idx]
-    row = df.iloc[best_idx]
-    return row['Question'], row['Answer'], best_score
-
-
-def build_chat_prompt(chat_history, relevant_question, relevant_answer, similarity, profile_context):
+def build_chat_prompt(chat_history, profile_context):
+    """Prompt-only chat — no local embedding / RAG retrieval."""
     history_text = ""
-    for entry in chat_history[:-1]:
-        history_text += f"User: {entry['user']}\nBot: {entry.get('bot') or ''}\n"
+    for entry in chat_history[:-1][-6:]:
+        history_text += f"User: {entry['user']}\nAssistant: {entry.get('bot') or ''}\n"
 
-    grounded = similarity >= SIMILARITY_THRESHOLD
-    if grounded:
-        grounding = (
-            f"Use this FAQ grounding (similarity {similarity:.2f}):\n"
-            f"Related question: {relevant_question}\n"
-            f"Related answer: {relevant_answer}\n"
-            "Answer the user's question using this grounding when relevant, "
-            "and personalize with their quiz profile."
-        )
-    else:
-        grounding = (
-            f"No strong FAQ match was found (best similarity {similarity:.2f}). "
-            "Say clearly that you are giving general career guidance (not from a "
-            "specific FAQ match), then answer helpfully using the user's quiz profile "
-            "and career best practices."
-        )
-
-    prompt = (
-        "You are Career Compass, a professional career guidance chatbot.\n"
-        f"User profile context: {profile_context}\n\n"
-        f"{grounding}\n\n"
-        f"Conversation so far:\n{history_text}"
-        f"User: {chat_history[-1]['user']}\n"
-        "Respond directly, clearly, and concisely. Avoid inventing credentials or employers."
+    return (
+        "Use the template below to answer the user.\n\n"
+        "--- USER PROFILE ---\n"
+        f"{profile_context}\n"
+        "--- END PROFILE ---\n\n"
+        "--- RECENT CONVERSATION ---\n"
+        f"{history_text or '(new conversation)'}\n"
+        "--- END CONVERSATION ---\n\n"
+        f"User question: {chat_history[-1]['user']}\n\n"
+        "Answer in this structure when helpful:\n"
+        "1) Direct answer (2–4 sentences)\n"
+        "2) Why it fits their profile (1–2 sentences, skip if no quiz yet)\n"
+        "3) Concrete next steps (up to 3 bullets)\n"
+        "Keep the whole reply concise and actionable."
     )
-    return prompt
+
+
+def _tokenize(text):
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def search_careers(query, limit=8):
+    """Lightweight keyword ranking over the in-memory career catalog (no embeddings)."""
+    tokens = [t for t in _tokenize(query) if len(t) > 1]
+    if not tokens:
+        return [{**c, 'score': 1.0} for c in CAREERS[:limit]]
+
+    ranked = []
+    for career in CAREERS:
+        haystack = " ".join([
+            career['title'],
+            career['category'],
+            career['description'],
+            " ".join(career.get('skills') or []),
+        ]).lower()
+        hits = sum(1 for t in tokens if t in haystack)
+        # Prefer denser matches; title hits weigh more
+        title_hits = sum(1 for t in tokens if t in career['title'].lower())
+        score = (hits + title_hits * 2) / (len(tokens) + 2)
+        if hits > 0:
+            ranked.append({**career, 'score': round(score, 3)})
+
+    ranked.sort(key=lambda x: x['score'], reverse=True)
+    return ranked[:limit] if ranked else [{**c, 'score': 0.0} for c in CAREERS[:limit]]
 
 
 def generate_ai_quiz_insights(category_scores, career_matches, profile_summary):
@@ -736,24 +736,8 @@ def api_career_brief(slug):
 @login_required
 def explore_search():
     query = request.args.get('q', '').strip()
-    if not query:
-        results = [
-            {**c, 'score': 1.0}
-            for c in CAREERS
-        ]
-        return jsonify({'results': results})
-
-    query_emb = model.encode(query, convert_to_tensor=True)
-    scores = util.pytorch_cos_sim(query_emb, CAREER_EMBEDDINGS)[0].tolist()
-    ranked = sorted(
-        [
-            {**career, 'score': round(float(score), 3)}
-            for career, score in zip(CAREERS, scores)
-        ],
-        key=lambda x: x['score'],
-        reverse=True
-    )
-    return jsonify({'results': ranked[:8]})
+    results = search_careers(query, limit=8) if query else [{**c, 'score': 1.0} for c in CAREERS]
+    return jsonify({'results': results})
 
 
 @app.route('/submit_quiz', methods=['POST'])
@@ -883,19 +867,12 @@ def send_message():
     if 'chat_history' not in session:
         session['chat_history'] = []
 
-    relevant_question, relevant_answer, similarity = find_most_similar_answer(user_message)
     quiz_results = get_user_quiz_context()
     profile_context = format_profile_context(quiz_results)
 
     session['chat_history'].append({"user": user_message, "bot": None})
-    prompt = build_chat_prompt(
-        session['chat_history'],
-        relevant_question,
-        relevant_answer,
-        similarity,
-        profile_context
-    )
-    system = "You are Career Compass, a helpful career guidance assistant."
+    prompt = build_chat_prompt(session['chat_history'], profile_context)
+    system = CHAT_SYSTEM_PROMPT
 
     if stream:
         # Persist the pending user turn before headers are sent; bot text is
@@ -929,8 +906,6 @@ def send_message():
 
     return jsonify({
         "answer": enhanced_answer,
-        "similarity": round(similarity, 3),
-        "grounded": similarity >= SIMILARITY_THRESHOLD,
         "chat_history": session['chat_history']
     })
 
