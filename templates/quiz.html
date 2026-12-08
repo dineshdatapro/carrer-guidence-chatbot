@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Career Quiz{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="quiz-container">
+        <h1 class="text-center mb-4">Career Assessment Quiz</h1>
+        <p class="lead text-center mb-5">Answer these questions to get personalized career recommendations</p>
+
+        <!-- Progress bar -->
+        <div class="progress-container mb-4">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="progress-text">Progress</span>
+                <span class="progress-percentage">0%</span>
+            </div>
+            <div class="progress">
+                <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <form id="quiz-form">
+            {% for category in questions %}
+            <div class="category-section mb-5" data-category="{{ category.category }}">
+                <h2 class="category-title mb-4">{{ category.category }}</h2>
+                {% for question in category.questions %}
+                <div class="question-card mb-4" data-question="{{ loop.index0 }}">
+                    <h3 class="mb-4">{{ question.question }}</h3>
+                    {% for option in question.options %}
+                    <button type="button" class="option-btn btn" data-value="{{ option }}">
+                        {{ option }}
+                    </button>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-primary btn-lg" id="submit-quiz" disabled>Get My Results</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('quiz-form');
+    const optionBtns = document.querySelectorAll('.option-btn');
+    const submitBtn = document.getElementById('submit-quiz');
+    const progressBar = document.querySelector('.progress-bar');
+    const progressPercentage = document.querySelector('.progress-percentage');
+    const answers = {};
+    
+    // Calculate total number of questions
+    const totalQuestions = document.querySelectorAll('.question-card').length;
+    let answeredQuestions = 0;
+
+    function updateProgress() {
+        const percentage = Math.round((answeredQuestions / totalQuestions) * 100);
+        progressBar.style.width = `${percentage}%`;
+        progressPercentage.textContent = `${percentage}%`;
+        
+        // Enable submit button if all questions are answered
+        submitBtn.disabled = answeredQuestions < totalQuestions;
+    }
+
+    optionBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const questionCard = this.closest('.question-card');
+            const category = this.closest('.category-section').dataset.category;
+            const questionNumber = questionCard.dataset.question;
+            const questionKey = `${category}-${questionNumber}`;
+            
+            // Remove selected class from other options in the same question
+            questionCard.querySelectorAll('.option-btn').forEach(b => {
+                b.classList.remove('selected');
+            });
+            
+            // Add selected class to clicked button
+            this.classList.add('selected');
+            
+            // Update answers
+            if (!answers[questionKey]) {
+                answeredQuestions++;
+            }
+            answers[questionKey] = this.dataset.value;
+            
+            // Update progress
+            updateProgress();
+        });
+    });
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Check if all questions are answered
+        if (Object.keys(answers).length < totalQuestions) {
+            alert('Please answer all questions before submitting.');
+            return;
+        }
+
+        // Submit answers to server
+        fetch('/submit_quiz', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(answers)
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Store results in session storage and redirect to insights page
+            sessionStorage.setItem('quizResults', JSON.stringify(data));
+            window.location.href = '/insights';
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('There was an error submitting your quiz. Please try again.');
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <h1 class="mb-2">Resume Analyzer</h1>
+            <p class="lead text-muted mb-4">Paste your resume and a target role. AI returns a match score, gaps, and rewrite ideas.</p>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="resume-form">
+                        <div class="mb-3">
+                            <label for="target-role" class="form-label">Target role</label>
+                            <input type="text" id="target-role" class="form-control" value="{{ default_role }}" placeholder="e.g. Software Development" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resume-text" class="form-label">Resume text</label>
+                            <textarea id="resume-text" class="form-control" rows="12" placeholder="Paste resume content here…" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="analyze-btn">
+                            <i class="fas fa-search me-2"></i>Analyze Resume
+                        </button>
+                        <span id="resume-status" class="text-muted small ms-3"></span>
+                    </form>
+                </div>
+            </div>
+
+            <div id="resume-result" style="display:none;"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const form = document.getElementById('resume-form');
+    const resultEl = document.getElementById('resume-result');
+    const statusEl = document.getElementById('resume-status');
+    const btn = document.getElementById('analyze-btn');
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        btn.disabled = true;
+        statusEl.textContent = 'Analyzing…';
+        resultEl.style.display = 'none';
+        try {
+            const res = await fetch('/api/resume_analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    target_role: document.getElementById('target-role').value.trim(),
+                    resume_text: document.getElementById('resume-text').value.trim()
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            const a = data.analysis;
+            resultEl.innerHTML = `
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h4 mb-0">Match score</h2>
+                            <span class="display-6 text-primary">${a.match_score}%</span>
+                        </div>
+                        <p>${a.summary || ''}</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100 border">
+                            <div class="card-body">
+                                <h3 class="h5">Missing skills</h3>
+                                <ul>${(a.missing_skills || []).map(s => `<li>${s}</li>`).join('')}</ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100 border">
+                            <div class="card-body">
+                                <h3 class="h5">Concrete edits</h3>
+                                <ol>${(a.edits || []).map(s => `<li>${s}</li>`).join('')}</ol>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card border">
+                            <div class="card-body">
+                                <h3 class="h5">Improved bullet examples</h3>
+                                <ul>${(a.improved_bullets || []).map(s => `<li>${s}</li>`).join('')}</ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resultEl.style.display = 'block';
+            statusEl.textContent = 'Done.';
+        } catch (err) {
+            statusEl.textContent = err.message || 'Something went wrong.';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}AI Learning Path{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <h1 class="mb-2">AI Learning Path</h1>
+            <p class="lead text-muted mb-4">Generate a 4–6 week roadmap tailored to your top career matches.</p>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="learning-form" class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label for="career-title" class="form-label">Target career</label>
+                            <select id="career-title" class="form-select" required>
+                                {% for title in career_options %}
+                                <option value="{{ title }}" {% if title == top_match %}selected{% endif %}>{{ title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100" id="generate-btn">
+                                <i class="fas fa-magic me-2"></i>Generate Path
+                            </button>
+                        </div>
+                    </form>
+                    <div id="learning-status" class="text-muted small mt-3" style="display:none;"></div>
+                </div>
+            </div>
+
+            <div id="learning-result">
+                {% if saved_path %}
+                <div class="alert alert-light border">
+                    <strong>Saved path:</strong> {{ saved_path.career_title }}
+                    <span class="text-muted">({{ saved_path.created_at }})</span>
+                </div>
+                <div id="path-content" data-initial='{{ saved_path.path_content|tojson }}'></div>
+                {% else %}
+                <div id="path-content"></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const form = document.getElementById('learning-form');
+    const statusEl = document.getElementById('learning-status');
+    const pathEl = document.getElementById('path-content');
+    const btn = document.getElementById('generate-btn');
+
+    function renderPath(careerTitle, path) {
+        const weeks = path.weeks || [];
+        const milestones = path.milestones || [];
+        let html = `
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h4">${careerTitle}</h2>
+                    <p>${path.overview || ''}</p>
+                </div>
+            </div>
+            <div class="row g-3 mb-4">
+        `;
+        weeks.forEach(function(week) {
+            const skills = (week.skills || []).map(s => `<span class="badge bg-primary me-1 mb-1">${s}</span>`).join('');
+            const resources = (week.resources || []).map(r =>
+                `<li><strong>${r.name}</strong> <span class="text-muted">(${r.type || 'resource'})</span> — ${r.note || ''}</li>`
+            ).join('');
+            html += `
+                <div class="col-md-6">
+                    <div class="card h-100 border">
+                        <div class="card-body">
+                            <h3 class="h5">${week.week || 'Week'}</h3>
+                            <p class="mb-2"><strong>Focus:</strong> ${week.focus || ''}</p>
+                            <div class="mb-2">${skills}</div>
+                            <ul>${resources}</ul>
+                            <p class="mb-0"><strong>Milestone:</strong> ${week.milestone || ''}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        if (milestones.length) {
+            html += '<div class="card shadow-sm"><div class="card-body"><h3 class="h5">Overall milestones</h3><ul>';
+            milestones.forEach(m => { html += `<li>${m}</li>`; });
+            html += '</ul></div></div>';
+        }
+        pathEl.innerHTML = html;
+    }
+
+    const initial = pathEl.getAttribute('data-initial');
+    if (initial) {
+        try {
+            const savedTitle = {{ (saved_path.career_title if saved_path else '')|tojson }};
+            renderPath(savedTitle, JSON.parse(initial));
+        } catch (e) {}
+    }
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const careerTitle = document.getElementById('career-title').value;
+        btn.disabled = true;
+        statusEl.style.display = 'block';
+        statusEl.textContent = 'Generating your personalized roadmap…';
+        try {
+            const res = await fetch('/api/learning_path', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ career_title: careerTitle })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            renderPath(data.career_title, data.path);
+            statusEl.textContent = 'Saved to your profile.';
+        } catch (err) {
+            statusEl.textContent = err.message || 'Something went wrong.';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

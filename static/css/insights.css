@@ -1,0 +1,475 @@
+/* Insights Container */
+.insights-container {
+    padding: 2rem 0;
+}
+
+/* Chart Container */
+.chart-container {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+    transition: all 0.3s ease;
+}
+
+.chart-container:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.chart-container h3 {
+    color: var(--dark);
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+}
+
+/* Career Recommendations */
+.recommendations-card {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.list-group-item {
+    border: none;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+
+.list-group-item:hover {
+    background: #F9FAFB;
+    transform: translateX(5px);
+}
+
+.list-group-item h5 {
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.list-group-item ul {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+.list-group-item ul li {
+    padding: 0.5rem 0;
+    padding-left: 1.5rem;
+    position: relative;
+    color: var(--gray);
+}
+
+.list-group-item ul li:before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--primary);
+}
+
+/* Next Steps Section */
+.next-steps {
+    margin-top: 3rem;
+}
+
+.step-card {
+    text-align: center;
+    padding: 2rem;
+    background: white;
+    border-radius: 1rem;
+    height: 100%;
+    transition: all 0.3s ease;
+}
+
+.step-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.step-card i {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+.step-card h4 {
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.step-card p {
+    color: var(--gray);
+    margin-bottom: 1.5rem;
+}
+
+/* Chart Customization */
+canvas {
+    max-width: 100%;
+    height: auto !important;
+}
+
+/* Progress Indicators */
+.match-indicator {
+    height: 8px;
+    background: #E5E7EB;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+
+.match-progress {
+    height: 100%;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    transition: width 1s ease;
+}
+
+/* Animations */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.chart-container,
+.recommendations-card,
+.step-card {
+    animation: slideUp 0.5s ease-out forwards;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .insights-container {
+        padding: 1rem;
+    }
+
+    .chart-container,
+    .recommendations-card {
+        margin-bottom: 1.5rem;
+    }
+
+    .step-card {
+        margin-bottom: 1.5rem;
+    }
+
+    .list-group-item {
+        padding: 1rem;
+    }
+}
+
+/* Insights Page Styles */
+.insights-page {
+    background: #f8f9fa;
+    min-height: 100vh;
+}
+
+.insights-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    padding: 4rem 0;
+    margin-bottom: 3rem;
+}
+
+.insights-header h1 {
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.section-fade-in {
+    margin-bottom: 4rem;
+}
+
+.section-title {
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    color: var(--dark);
+}
+
+/* Profile Summary Cards */
+.profile-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.profile-card {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.profile-card:hover {
+    transform: translateY(-5px);
+}
+
+.profile-card-inner {
+    padding: 2rem;
+}
+
+.card-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    color: var(--primary);
+}
+
+.trait-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.trait-badge {
+    background: rgba(var(--primary-rgb), 0.1);
+    color: var(--primary);
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.9rem;
+}
+
+/* Career Chart */
+.career-chart-container {
+    background: white;
+    padding: 2rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-bottom: 3rem;
+}
+
+/* Career Match Cards */
+.career-matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+}
+
+.career-match-card {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.career-match-card:hover {
+    transform: translateY(-5px);
+}
+
+.match-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    padding: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.match-header h3 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* Circular Progress */
+.score-ring {
+    width: 80px;
+    height: 80px;
+}
+
+.progress {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.progress-left, .progress-right {
+    width: 50%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    overflow: hidden;
+}
+
+.progress-left {
+    left: 0;
+}
+
+.progress-right {
+    right: 0;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 100%;
+    background: white;
+    position: absolute;
+    top: 0;
+    transform-origin: center right;
+}
+
+.progress-left .progress-bar {
+    left: 100%;
+    border-top-left-radius: 80px;
+    border-bottom-left-radius: 80px;
+    transform-origin: center left;
+}
+
+.progress-right .progress-bar {
+    right: 100%;
+    border-top-right-radius: 80px;
+    border-bottom-right-radius: 80px;
+}
+
+.progress-value {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+}
+
+.match-content {
+    padding: 2rem;
+}
+
+.match-section {
+    margin-bottom: 1.5rem;
+}
+
+.match-section h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--dark);
+}
+
+.match-section h4 i {
+    color: var(--primary);
+    margin-right: 0.5rem;
+}
+
+.skills-list, .match-reasons {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.skills-list li, .match-reasons li {
+    margin-bottom: 0.5rem;
+    padding-left: 1.5rem;
+    position: relative;
+}
+
+.skills-list li:before, .match-reasons li:before {
+    content: "•";
+    color: var(--primary);
+    position: absolute;
+    left: 0;
+}
+
+.match-actions {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+.match-actions .btn i {
+    margin-left: 0.5rem;
+    transition: transform 0.3s ease;
+}
+
+.match-actions .btn:hover i {
+    transform: translateX(5px);
+}
+
+/* Next Steps Section */
+.next-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+}
+
+.next-step-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.next-step-card:hover {
+    transform: translateY(-5px);
+}
+
+.step-icon {
+    width: 80px;
+    height: 80px;
+    background: rgba(var(--primary-rgb), 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+}
+
+.step-icon i {
+    font-size: 2rem;
+    color: var(--primary);
+}
+
+.next-step-card h3 {
+    margin-bottom: 1rem;
+    color: var(--dark);
+}
+
+.next-step-card p {
+    color: var(--gray);
+    margin-bottom: 1.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .insights-header {
+        padding: 3rem 0;
+    }
+
+    .profile-summary-grid,
+    .career-matches-grid,
+    .next-steps-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .match-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+
+    .career-chart-container {
+        padding: 1rem;
+    }
+}

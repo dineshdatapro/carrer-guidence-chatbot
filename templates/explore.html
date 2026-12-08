@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Explore Career Paths{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <h1 class="text-center mb-2">Explore Career Paths</h1>
+    <p class="lead text-center mb-4">Search by meaning — try “work with data and people” or “creative digital products”.</p>
+
+    <div class="row justify-content-center mb-4">
+        <div class="col-lg-8">
+            <div class="input-group input-group-lg">
+                <input type="search" id="explore-query" class="form-control" placeholder="Describe the work you want…">
+                <button class="btn btn-primary" id="explore-search-btn" type="button">
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+            <div id="search-hint" class="form-text mt-2">Results are ranked with MiniLM semantic similarity.</div>
+        </div>
+    </div>
+
+    <div id="explore-results" class="row g-4">
+        {% for career in careers %}
+        <div class="col-md-4">
+            <div class="card h-100 career-result-card">
+                <div class="card-body">
+                    <span class="badge bg-secondary mb-2">{{ career.category }}</span>
+                    <h3 class="h5">{{ career.title }}</h3>
+                    <p class="small text-muted">{{ career.salary_range }}</p>
+                    <p>{{ career.description[:140] }}{% if career.description|length > 140 %}…{% endif %}</p>
+                    <a href="{{ url_for('explore_detail', slug=career.slug) }}" class="btn btn-outline-primary btn-sm">
+                        View AI brief
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const input = document.getElementById('explore-query');
+    const btn = document.getElementById('explore-search-btn');
+    const resultsEl = document.getElementById('explore-results');
+
+    function renderResults(results) {
+        if (!results.length) {
+            resultsEl.innerHTML = '<div class="col-12"><div class="alert alert-warning">No careers matched. Try a broader phrase.</div></div>';
+            return;
+        }
+        resultsEl.innerHTML = results.map(function(c) {
+            const score = typeof c.score === 'number' ? Math.round(c.score * 100) : null;
+            const scoreBadge = score !== null
+                ? `<span class="badge bg-primary ms-1">${score}% match</span>`
+                : '';
+            const desc = (c.description || '').slice(0, 140) + ((c.description || '').length > 140 ? '…' : '');
+            return `
+                <div class="col-md-4">
+                    <div class="card h-100 career-result-card">
+                        <div class="card-body">
+                            <span class="badge bg-secondary mb-2">${c.category || ''}</span>
+                            ${scoreBadge}
+                            <h3 class="h5">${c.title}</h3>
+                            <p class="small text-muted">${c.salary_range || ''}</p>
+                            <p>${desc}</p>
+                            <a href="/explore/${c.slug}" class="btn btn-outline-primary btn-sm">View AI brief</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function runSearch() {
+        const q = input.value.trim();
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/explore_search?q=' + encodeURIComponent(q));
+            const data = await res.json();
+            renderResults(data.results || []);
+        } catch (e) {
+            resultsEl.innerHTML = '<div class="col-12"><div class="alert alert-danger">Search failed.</div></div>';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    btn.addEventListener('click', runSearch);
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            runSearch();
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card shadow">
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <div class="display-1 text-primary">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
+                    </div>
+                    <h3 class="card-title mb-0">{{ user.username }}</h3>
+                    <hr>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('quiz') }}" class="btn btn-primary">
+                            <i class="fas fa-tasks me-2"></i>Take Quiz
+                        </a>
+                        <a href="{{ url_for('chat') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-comments me-2"></i>Career Chat
+                        </a>
+                        <a href="{{ url_for('learning') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-route me-2"></i>Learning Path
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mb-4">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">
+                        <i class="fas fa-chart-bar me-2"></i>Career Assessment Results
+                    </h4>
+
+                    {% if quiz_results and quiz_results.category_scores %}
+                        <div class="mb-4">
+                            <h5 class="text-muted mb-3">Your Career Aptitude</h5>
+                            {% for label, key, color in [
+                                ('Creative', 'Creative', 'bg-primary'),
+                                ('Analytical', 'Analytical', 'bg-success'),
+                                ('Social', 'Social', 'bg-info'),
+                                ('Entrepreneurial', 'Entrepreneurial', 'bg-warning')
+                            ] %}
+                            <div class="mb-3">
+                                <label class="d-flex justify-content-between">
+                                    <span>{{ label }}</span>
+                                    <span>{{ quiz_results.category_scores[key] }}%</span>
+                                </label>
+                                <div class="progress">
+                                    <div class="progress-bar {{ color }}" role="progressbar"
+                                         style="width: {{ quiz_results.category_scores[key] }}%"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        {% if quiz_results.ai_summary %}
+                        <div class="alert alert-light border mb-4">
+                            <h5 class="mb-2"><i class="fas fa-robot me-2"></i>AI Summary</h5>
+                            <p class="mb-3">{{ quiz_results.ai_summary.narrative }}</p>
+                            {% if quiz_results.ai_summary.next_steps %}
+                            <strong>Next steps</strong>
+                            <ul class="mb-0">
+                                {% for step in quiz_results.ai_summary.next_steps %}
+                                <li>{{ step }}</li>
+                                {% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if quiz_results.career_matches %}
+                        <div class="mt-4">
+                            <h5 class="text-muted mb-3">Recommended Career Paths</h5>
+                            <div class="row g-3">
+                                {% for career in quiz_results.career_matches %}
+                                <div class="col-md-6">
+                                    <div class="card border">
+                                        <div class="card-body">
+                                            <h6 class="card-title mb-1">
+                                                <i class="fas fa-briefcase me-2 text-primary"></i>
+                                                {% if career is mapping %}
+                                                    {{ career.title }}
+                                                {% else %}
+                                                    {{ career }}
+                                                {% endif %}
+                                            </h6>
+                                            {% if career is mapping and career.match_score is defined %}
+                                            <p class="mb-0 text-muted small">{{ career.match_score }}% match</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <div class="mb-3">
+                                <i class="fas fa-clipboard-list fa-3x text-muted"></i>
+                            </div>
+                            <h5 class="text-muted">No Assessment Results Yet</h5>
+                            <p class="text-muted mb-4">Take the career quiz to see your personalized results</p>
+                            <a href="{{ url_for('quiz') }}" class="btn btn-primary">
+                                <i class="fas fa-tasks me-2"></i>Take Career Quiz
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if quiz_results and quiz_results.profile_summary %}
+        <div class="col-12 mb-4">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">
+                        <i class="fas fa-user-check me-2"></i>Profile Summary
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <h5 class="text-muted mb-3">Your Strengths</h5>
+                            <div class="list-group">
+                                {% for strength in quiz_results.profile_summary.strengths %}
+                                <div class="list-group-item">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    {{ strength }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <h5 class="text-muted mb-3">Areas for Growth</h5>
+                            <div class="list-group">
+                                {% for area in quiz_results.profile_summary.areas_for_growth %}
+                                <div class="list-group-item">
+                                    <i class="fas fa-arrow-circle-up text-primary me-2"></i>
+                                    {{ area }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if learning_path %}
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">
+                        <i class="fas fa-route me-2"></i>Saved Learning Path
+                    </h4>
+                    <p class="mb-1"><strong>{{ learning_path.career_title }}</strong></p>
+                    <p class="text-muted small">Updated {{ learning_path.created_at }}</p>
+                    <p>{{ learning_path.path_content.overview }}</p>
+                    {% if learning_path.path_content.milestones %}
+                    <ul>
+                        {% for m in learning_path.path_content.milestones %}
+                        <li>{{ m }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <a href="{{ url_for('learning') }}" class="btn btn-outline-primary btn-sm">Open full path</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

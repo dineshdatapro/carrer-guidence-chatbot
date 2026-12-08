@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Prep{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <h1 class="mb-2">Interview Prep Coach</h1>
+            <p class="lead text-muted mb-4">Generate role-specific questions with model answers, then get feedback on your practice responses.</p>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="interview-form" class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label" for="role-select">Select a career</label>
+                            <select id="role-select" class="form-select">
+                                {% for title in career_options %}
+                                <option value="{{ title }}" {% if title == default_role %}selected{% endif %}>{{ title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="role-custom">Or paste a job title</label>
+                            <input type="text" id="role-custom" class="form-control" placeholder="Optional custom title">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100" id="gen-btn">
+                                <i class="fas fa-list me-2"></i>Generate Q&amp;A
+                            </button>
+                        </div>
+                    </form>
+                    <div id="interview-status" class="small text-muted mt-3"></div>
+                </div>
+            </div>
+
+            <div id="questions-list"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const form = document.getElementById('interview-form');
+    const listEl = document.getElementById('questions-list');
+    const statusEl = document.getElementById('interview-status');
+    const btn = document.getElementById('gen-btn');
+    let currentRole = '';
+
+    function getRole() {
+        const custom = document.getElementById('role-custom').value.trim();
+        return custom || document.getElementById('role-select').value;
+    }
+
+    function renderQuestions(questions) {
+        listEl.innerHTML = questions.map(function(q, idx) {
+            return `
+                <div class="card shadow-sm mb-3" data-q-index="${idx}">
+                    <div class="card-body">
+                        <h3 class="h5">Q${idx + 1}. ${q.question}</h3>
+                        <p class="mb-1"><strong>Model answer:</strong> ${q.model_answer || ''}</p>
+                        <p class="text-muted small"><strong>Tip:</strong> ${q.tips || ''}</p>
+                        <label class="form-label mt-2">Practice your answer</label>
+                        <textarea class="form-control practice-answer mb-2" rows="3" placeholder="Paste or type your answer…"></textarea>
+                        <button type="button" class="btn btn-outline-primary btn-sm feedback-btn" data-question="${encodeURIComponent(q.question)}">
+                            Get feedback
+                        </button>
+                        <div class="feedback-box mt-3" style="display:none;"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        currentRole = getRole();
+        btn.disabled = true;
+        statusEl.textContent = 'Generating interview questions…';
+        listEl.innerHTML = '';
+        try {
+            const res = await fetch('/api/interview_questions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: currentRole })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            renderQuestions(data.questions || []);
+            statusEl.textContent = `Prepared ${ (data.questions || []).length } questions for ${data.role}.`;
+        } catch (err) {
+            statusEl.textContent = err.message || 'Something went wrong.';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    listEl.addEventListener('click', async function(e) {
+        const button = e.target.closest('.feedback-btn');
+        if (!button) return;
+        const card = button.closest('.card');
+        const answer = card.querySelector('.practice-answer').value.trim();
+        const feedbackBox = card.querySelector('.feedback-box');
+        if (!answer) {
+            feedbackBox.style.display = 'block';
+            feedbackBox.innerHTML = '<div class="alert alert-warning mb-0">Enter an answer first.</div>';
+            return;
+        }
+        button.disabled = true;
+        feedbackBox.style.display = 'block';
+        feedbackBox.innerHTML = '<div class="text-muted">Reviewing your answer…</div>';
+        try {
+            const res = await fetch('/api/interview_feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    role: currentRole || getRole(),
+                    question: decodeURIComponent(button.dataset.question),
+                    answer: answer
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            const f = data.feedback;
+            feedbackBox.innerHTML = `
+                <div class="border rounded p-3 bg-light">
+                    <div class="mb-2"><strong>Score:</strong> ${f.score}/100</div>
+                    <div class="mb-1"><strong>Clarity:</strong> ${f.clarity || ''}</div>
+                    <div class="mb-1"><strong>Keywords:</strong> ${f.keywords || ''}</div>
+                    <div class="mb-1"><strong>Structure:</strong> ${f.structure || ''}</div>
+                    <div class="mt-2"><strong>Improved answer:</strong><br>${f.improved_answer || ''}</div>
+                </div>
+            `;
+        } catch (err) {
+            feedbackBox.innerHTML = `<div class="alert alert-danger mb-0">${err.message}</div>`;
+        } finally {
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ career.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('explore') }}">Explore</a></li>
+            <li class="breadcrumb-item active">{{ career.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <p class="text-uppercase text-muted small mb-1">{{ career.category }}</p>
+            <h1 class="mb-3">{{ career.title }}</h1>
+            <p class="lead">{{ career.description }}</p>
+            <p><strong>Typical salary range:</strong> {{ career.salary_range }}</p>
+            {% if career.skills %}
+            <div class="mb-4">
+                {% for skill in career.skills %}
+                <span class="badge bg-primary me-1 mb-1">{{ skill }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h4 mb-0">AI Career Brief</h2>
+                        <button id="generate-brief" class="btn btn-outline-primary btn-sm" {% if brief %}style="display:none;"{% endif %}>
+                            Generate with AI
+                        </button>
+                    </div>
+                    <div id="brief-status" class="text-muted small mb-2"></div>
+                    <div id="brief-content">
+                        {% if brief %}
+                        <p><strong>Outlook:</strong> {{ brief.outlook }}</p>
+                        <p><strong>Key skills:</strong></p>
+                        <ul>{% for s in brief.skills %}<li>{{ s }}</li>{% endfor %}</ul>
+                        <p><strong>Day in the life:</strong> {{ brief.day_in_life }}</p>
+                        <p><strong>Starter path:</strong></p>
+                        <ol>{% for step in brief.starter_path %}<li>{{ step }}</li>{% endfor %}</ol>
+                        {% else %}
+                        <p class="text-muted mb-0">No brief yet. Generate one for outlook, skills, and a starter path.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border">
+                <div class="card-body">
+                    <h3 class="h5">Next actions</h3>
+                    <a class="btn btn-primary w-100 mb-2" href="{{ url_for('learning') }}">Build learning path</a>
+                    <a class="btn btn-outline-primary w-100 mb-2" href="{{ url_for('interview') }}">Interview prep</a>
+                    <a class="btn btn-outline-secondary w-100" href="{{ url_for('resume') }}">Analyze resume</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const btn = document.getElementById('generate-brief');
+    const statusEl = document.getElementById('brief-status');
+    const contentEl = document.getElementById('brief-content');
+    const slug = {{ career.slug|tojson }};
+
+    function renderBrief(brief) {
+        contentEl.innerHTML = `
+            <p><strong>Outlook:</strong> ${brief.outlook || ''}</p>
+            <p><strong>Key skills:</strong></p>
+            <ul>${(brief.skills || []).map(s => `<li>${s}</li>`).join('')}</ul>
+            <p><strong>Day in the life:</strong> ${brief.day_in_life || ''}</p>
+            <p><strong>Starter path:</strong></p>
+            <ol>${(brief.starter_path || []).map(s => `<li>${s}</li>`).join('')}</ol>
+        `;
+    }
+
+    async function loadBrief(force) {
+        if (!force && contentEl.querySelector('ol')) return;
+        statusEl.textContent = 'Generating AI career brief…';
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('/api/career_brief/' + encodeURIComponent(slug), { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            renderBrief(data.brief);
+            statusEl.textContent = data.cached ? 'Loaded from cache.' : 'Generated and cached.';
+            if (btn) btn.style.display = 'none';
+        } catch (err) {
+            statusEl.textContent = err.message || 'Could not generate brief.';
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    if (btn) {
+        btn.addEventListener('click', function() { loadBrief(true); });
+    }
+    {% if not brief %}
+    // Auto-generate on first visit for smoother demos
+    loadBrief(true);
+    {% endif %}
+})();
+</script>
+{% endblock %}

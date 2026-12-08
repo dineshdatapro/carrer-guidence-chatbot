@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Career Insights{% endblock %}
+
+{% block content %}
+<div class="insights-page">
+    <div class="insights-header">
+        <div class="container">
+            <h1 class="text-center mb-4">Your Career Profile</h1>
+            <p class="text-center lead">AI-powered analysis of your quiz results, strengths, and next steps.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if ai_summary %}
+        <div class="section-fade-in mb-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-3"><i class="fas fa-robot me-2 text-primary"></i>AI Insights</h2>
+                    <p class="lead mb-4">{{ ai_summary.narrative }}</p>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <h3 class="h6 text-muted">Strengths</h3>
+                            <ul class="mb-0">
+                                {% for item in ai_summary.strengths %}
+                                <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="h6 text-muted">Why these careers fit</h3>
+                            <ul class="mb-0">
+                                {% for item in ai_summary.fit_reasons %}
+                                <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="h6 text-muted">Next steps</h3>
+                            <ol class="mb-0">
+                                {% for item in ai_summary.next_steps %}
+                                <li>{{ item }}</li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="section-fade-in">
+            <div class="profile-summary-grid">
+                {% for category, traits in profile_summary.items() %}
+                <div class="profile-card" data-aos="fade-up">
+                    <div class="profile-card-inner">
+                        <div class="card-icon">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <h3>{{ category|replace('_', ' ')|title }}</h3>
+                        <ul class="trait-list">
+                            {% for trait in traits %}
+                            <li><span class="trait-badge">{{ trait }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section-fade-in">
+            <h2 class="section-title">Top Career Matches</h2>
+            <div class="career-chart-container" data-aos="zoom-in">
+                <canvas id="careerMatchChart"></canvas>
+            </div>
+
+            <div class="career-matches-grid">
+                {% for career in career_matches %}
+                <div class="career-match-card" data-aos="fade-up">
+                    <div class="match-header">
+                        <h3>{{ career.title }}</h3>
+                        <div class="match-score">
+                            <div class="score-ring">
+                                <div class="progress" data-value="{{ career.match_score }}">
+                                    <span class="progress-left">
+                                        <span class="progress-bar"></span>
+                                    </span>
+                                    <span class="progress-right">
+                                        <span class="progress-bar"></span>
+                                    </span>
+                                    <div class="progress-value">{{ career.match_score }}%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-content">
+                        <div class="match-section">
+                            <h4><i class="fas fa-check-circle"></i> Key Skills Required</h4>
+                            <ul class="skills-list">
+                                {% for skill in career.required_skills %}
+                                <li>{{ skill }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="match-section">
+                            <h4><i class="fas fa-bullseye"></i> Why This Matches You</h4>
+                            <ul class="match-reasons">
+                                {% for reason in career.match_reasons %}
+                                <li>{{ reason }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="match-actions">
+                            <a href="{{ url_for('explore_detail', slug=career.get('slug', career.title|lower|replace(' ', '-')|replace('/', '-'))) }}" class="btn btn-primary">
+                                Learn More <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section-fade-in">
+            <h2 class="section-title">Next Steps</h2>
+            <div class="next-steps-grid">
+                <div class="next-step-card" data-aos="fade-up">
+                    <div class="step-icon"><i class="fas fa-search"></i></div>
+                    <h3>Explore Careers</h3>
+                    <p>Learn more about your recommended careers and discover related opportunities.</p>
+                    <a href="/explore" class="btn btn-outline-primary">Start Exploring</a>
+                </div>
+                <div class="next-step-card" data-aos="fade-up" data-aos-delay="100">
+                    <div class="step-icon"><i class="fas fa-comments"></i></div>
+                    <h3>Get Guidance</h3>
+                    <p>Chat with our AI career advisor for personalized advice and answers.</p>
+                    <a href="/chat" class="btn btn-outline-primary">Start Chat</a>
+                </div>
+                <div class="next-step-card" data-aos="fade-up" data-aos-delay="200">
+                    <div class="step-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <h3>Learning Path</h3>
+                    <p>Generate a week-by-week roadmap for your top matched career.</p>
+                    <a href="/learning" class="btn btn-outline-primary">View Resources</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+<script>
+(function() {
+    function initAOS() {
+        if (window.AOS) {
+            AOS.init({ duration: 800, once: true, offset: 100 });
+        }
+    }
+
+    function initProgressBars() {
+        document.querySelectorAll('.progress').forEach(function(progress) {
+            var value = parseInt(progress.getAttribute('data-value'), 10);
+            var degree = value * 3.6;
+            var leftBar = progress.querySelector('.progress-left .progress-bar');
+            var rightBar = progress.querySelector('.progress-right .progress-bar');
+            if (!leftBar || !rightBar) return;
+            if (degree > 180) {
+                rightBar.style.transform = 'rotate(180deg)';
+                leftBar.style.transform = 'rotate(' + (degree - 180) + 'deg)';
+            } else {
+                rightBar.style.transform = 'rotate(' + degree + 'deg)';
+            }
+        });
+    }
+
+    function initCareerChart() {
+        var careerData = {{ career_matches|tojson }};
+        var ctx = document.getElementById('careerMatchChart');
+        if (!ctx) return;
+        new Chart(ctx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: careerData.map(function(c) { return c.title; }),
+                datasets: [{
+                    label: 'Match Score',
+                    data: careerData.map(function(c) { return c.match_score; }),
+                    backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100 },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initAOS();
+        initProgressBars();
+        initCareerChart();
+    });
+})();
+</script>
+{% endblock %}

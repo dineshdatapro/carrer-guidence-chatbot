@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5 bg-primary text-white">
+    <div class="container">
+        <h1 class="display-4 mb-4">Find Your Perfect Career Path</h1>
+        <p class="lead mb-4">Discover your ideal career with our AI-powered guidance system</p>
+        <a href="/quiz" class="btn btn-light btn-lg me-3">Take Career Quiz</a>
+        <a href="/chat" class="btn btn-outline-light btn-lg">Chat with AI</a>
+    </div>
+</div>
+
+<div class="quote-section py-4 bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 text-center">
+                <i class="fas fa-quote-left fa-2x text-primary mb-3"></i>
+                <blockquote class="blockquote">
+                    <p class="mb-0">{{ quote }}</p>
+                </blockquote>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5">
+    <h2 class="text-center mb-4">AI Feature Showcase</h2>
+    <p class="text-center text-muted mb-5">Six demo-ready tools powered by MiniLM embeddings and Ollama.</p>
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-comments fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">Personalized Chat</h3>
+                    <p>Ask career questions with answers grounded in FAQ retrieval and your quiz profile.</p>
+                    <a href="{{ url_for('chat') }}" class="btn btn-primary">Open Chat</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-pie fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">AI Quiz Insights</h3>
+                    <p>Take the quiz, then read an AI narrative of strengths, fit reasons, and next steps.</p>
+                    <a href="{{ url_for('quiz') }}" class="btn btn-primary">Start Quiz</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-route fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">Learning Path</h3>
+                    <p>Generate a 4–6 week skill roadmap from your top matched career.</p>
+                    <a href="{{ url_for('learning') }}" class="btn btn-primary">Build Path</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-alt fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">Resume Analyzer</h3>
+                    <p>Paste a resume and target role for match score, gaps, and rewrite suggestions.</p>
+                    <a href="{{ url_for('resume') }}" class="btn btn-primary">Analyze Resume</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-tie fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">Interview Prep</h3>
+                    <p>Practice with role-specific questions, model answers, and AI feedback.</p>
+                    <a href="{{ url_for('interview') }}" class="btn btn-primary">Practice Interview</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-compass fa-3x mb-3 text-primary"></i>
+                    <h3 class="h5">Semantic Explore</h3>
+                    <p>Search careers by meaning, then open an AI brief for outlook and starter path.</p>
+                    <a href="{{ url_for('explore') }}" class="btn btn-primary">Explore Careers</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-2 mb-5">
+    <h2 class="text-center mb-4">How It Works</h2>
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="step-card text-center">
+                <div class="step-number">1</div>
+                <i class="fas fa-clipboard-list fa-3x mb-3"></i>
+                <h3>Take the Quiz</h3>
+                <p>Answer questions about your personality, interests, and work style preferences.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="step-card text-center">
+                <div class="step-number">2</div>
+                <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                <h3>Get Insights</h3>
+                <p>Receive detailed analysis of your strengths and career matches.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="step-card text-center">
+                <div class="step-number">3</div>
+                <i class="fas fa-search fa-3x mb-3"></i>
+                <h3>Explore Careers</h3>
+                <p>Discover careers that match your profile and required skills.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="step-card text-center">
+                <div class="step-number">4</div>
+                <i class="fas fa-comments fa-3x mb-3"></i>
+                <h3>Get Guidance</h3>
+                <p>Chat with our AI advisor for personalized career advice.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

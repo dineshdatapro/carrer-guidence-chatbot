@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Chat with AI{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="h3 mb-1">Career Chat</h1>
+                    <p class="text-muted mb-0">
+                        {% if has_profile %}
+                        Personalized with your quiz results.
+                        {% else %}
+                        Tip: take the quiz so answers can use your profile.
+                        {% endif %}
+                    </p>
+                </div>
+                {% if not has_profile %}
+                <a href="{{ url_for('quiz') }}" class="btn btn-outline-primary btn-sm">Take quiz</a>
+                {% endif %}
+            </div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-input">
+                    <form id="chat-form" class="d-flex">
+                        <input type="text" id="user-input" class="form-control me-2" placeholder="Ask about careers…" autocomplete="off">
+                        <button type="submit" class="btn btn-primary" id="send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const chatMessages = document.getElementById('chat-messages');
+    const sendBtn = document.getElementById('send-btn');
+
+    function addMessage(message, isUser = false) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message ' + (isUser ? 'user-message' : 'bot-message');
+        messageDiv.textContent = message;
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
+    }
+
+    {% if chat_history %}
+        {% for entry in chat_history %}
+            addMessage({{ entry.user|tojson }}, true);
+            {% if entry.bot %}
+            addMessage({{ entry.bot|tojson }});
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    chatForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        addMessage(message, true);
+        userInput.value = '';
+        sendBtn.disabled = true;
+
+        const botDiv = addMessage('');
+        botDiv.classList.add('streaming');
+
+        try {
+            const response = await fetch('/send_message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message, stream: true })
+            });
+
+            if (!response.ok) {
+                throw new Error('Request failed');
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let full = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                full += decoder.decode(value, { stream: true });
+                botDiv.textContent = full;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            if (!full.trim()) {
+                full = 'Sorry, I could not generate a response.';
+                botDiv.textContent = full;
+            }
+            await fetch('/api/finalize_chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answer: full })
+            });
+        } catch (error) {
+            console.error(error);
+            botDiv.textContent = 'Sorry, there was an error processing your message. Please try again.';
+        } finally {
+            botDiv.classList.remove('streaming');
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+    });
+
+    userInput.focus();
+});
+</script>
+{% endblock %}

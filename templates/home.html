@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Career Guidance - Find Your Perfect Career Path{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold">Discover Your Perfect Career Path</h1>
+                <p class="lead mb-4">Take our AI-powered career assessment and get personalized recommendations based on your personality, skills, and interests.</p>
+                <div class="hero-buttons">
+                    <a href="/quiz" class="btn btn-primary btn-lg me-3">Take Career Quiz</a>
+                    <a href="/chat" class="btn btn-outline-light btn-lg">Chat with AI Advisor</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <img src="{{ url_for('static', filename='images/hero-illustration.svg') }}" alt="Career Guidance" class="img-fluid">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="how-it-works py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="step-card text-center">
+                    <div class="step-number">1</div>
+                    <i class="fas fa-clipboard-list fa-3x mb-3"></i>
+                    <h3>Take the Quiz</h3>
+                    <p>Answer questions about your personality, interests, and work preferences.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card text-center">
+                    <div class="step-number">2</div>
+                    <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                    <h3>Get Insights</h3>
+                    <p>Receive detailed analysis of your career preferences and top matches.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card text-center">
+                    <div class="step-number">3</div>
+                    <i class="fas fa-search fa-3x mb-3"></i>
+                    <h3>Explore Careers</h3>
+                    <p>Learn about recommended careers, required skills, and growth paths.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="step-card text-center">
+                    <div class="step-number">4</div>
+                    <i class="fas fa-comments fa-3x mb-3"></i>
+                    <h3>Get Guidance</h3>
+                    <p>Chat with our AI advisor for personalized career advice and answers.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Why Choose Our Career Guidance</h2>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-brain"></i>
+                    <h3>AI-Powered Analysis</h3>
+                    <p>Our advanced AI analyzes your responses to provide accurate career matches based on multiple factors.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-bullseye"></i>
+                    <h3>Personalized Insights</h3>
+                    <p>Get detailed insights about your strengths, work style, and career values.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-route"></i>
+                    <h3>Clear Path Forward</h3>
+                    <p>Discover learning resources and next steps to achieve your career goals.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits Section -->
+<section class="benefits py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h2 class="mb-4">Make Better Career Decisions</h2>
+                <div class="benefit-list">
+                    <div class="benefit-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Understand your strengths and potential</span>
+                    </div>
+                    <div class="benefit-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Discover careers that match your personality</span>
+                    </div>
+                    <div class="benefit-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Learn about required skills and qualifications</span>
+                    </div>
+                    <div class="benefit-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Get personalized learning recommendations</span>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <a href="/quiz" class="btn btn-primary btn-lg">Start Your Journey</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <img src="{{ url_for('static', filename='images/career-decision.svg') }}" alt="Career Decision Making" class="img-fluid">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta-section">
+    <div class="container text-center">
+        <h2 class="mb-4">Ready to Find Your Perfect Career?</h2>
+        <p class="lead mb-4">Join thousands of others who have discovered their ideal career path with our guidance.</p>
+        <div class="cta-buttons">
+            <a href="/quiz" class="btn btn-primary btn-lg me-3">Take the Quiz Now</a>
+            <a href="/explore" class="btn btn-outline-light btn-lg">Explore Careers</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
